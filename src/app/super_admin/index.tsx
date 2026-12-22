@@ -4,15 +4,15 @@ import { getApiErrorMessage } from '@/data_api/lib/logger';
 import type { DayCounts, SuperAdminStats } from '@/data_api/models/superAdmin.types';
 import { superAdminService } from '@/data_api/services/superAdminService';
 import { router, useFocusEffect } from 'expo-router';
-import { ArrowDownToLine, ArrowUpFromLine, BarChart3, ChevronRight, History, KeyRound, Lock, ToggleRight } from 'lucide-react-native';
+import { ArrowDownToLine, ArrowUpFromLine, BarChart3, ChevronRight, History, Lock, Smartphone, Trophy } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const LINKS = [
+  { key: 'bookmakers', title: 'Gérer les bookmakers', sub: 'Activer, désactiver, saisir les identifiants', Icon: Trophy, to: '/super_admin/bookmakers' },
+  { key: 'operators', title: 'Gérer les opérateurs', sub: 'Activer ou désactiver les moyens de paiement', Icon: Smartphone, to: '/super_admin/operators' },
   { key: 'stats', title: 'Statistiques', sub: 'Dépôts et retraits par jour', Icon: BarChart3, to: '/super_admin/stats' },
-  { key: 'switches', title: 'Activer / désactiver', sub: 'Par moyen de paiement et par bookmaker', Icon: ToggleRight, to: '/super_admin/switches' },
-  { key: 'credentials', title: 'Identifiants des bookmakers', sub: 'Saisis par vous, jamais réaffichés', Icon: KeyRound, to: '/super_admin/credentials' },
   { key: 'audit', title: 'Journal', sub: 'Qui a changé quoi, et quand', Icon: History, to: '/super_admin/audit' },
 ] as const;
 

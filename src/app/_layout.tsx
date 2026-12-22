@@ -110,8 +110,9 @@ export default function RootLayout() {
               <Stack.Screen name="admin_coupons/new" options={pushedScreen} />
               <Stack.Screen name="super_admin/index" options={pushedScreen} />
               <Stack.Screen name="super_admin/stats" options={pushedScreen} />
-              <Stack.Screen name="super_admin/switches" options={pushedScreen} />
-              <Stack.Screen name="super_admin/credentials" options={pushedScreen} />
+              <Stack.Screen name="super_admin/bookmakers" options={pushedScreen} />
+              <Stack.Screen name="super_admin/bookmaker/[code]" options={pushedScreen} />
+              <Stack.Screen name="super_admin/operators" options={pushedScreen} />
               <Stack.Screen name="super_admin/audit" options={pushedScreen} />
 
               <Stack.Screen name="+not-found" />

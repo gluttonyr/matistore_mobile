@@ -411,7 +411,7 @@ export default function AdminDashboard() {
           <View style={styles.manageGrid}>
             {[
               ...(isSuperAdmin
-                ? [{ key: 'super', title: 'Espace MatiStore', sub: 'Stats, interrupteurs, identifiants', Icon: Crown, color: '#FFC94D', bg: 'rgba(255,201,77,0.14)', border: 'rgba(255,201,77,0.45)', to: '/super_admin' }]
+                ? [{ key: 'super', title: 'Espace MatiStore', sub: 'Bookmakers, opérateurs, stats', Icon: Crown, color: '#FFC94D', bg: 'rgba(255,201,77,0.14)', border: 'rgba(255,201,77,0.45)', to: '/super_admin' }]
                 : []),
               { key: 'coupons', title: 'Coupons du jour', sub: 'Publier, gagné / perdu', Icon: Ticket, color: Colors.primaryGreen, bg: 'rgba(125,255,42,0.12)', border: 'rgba(125,255,42,0.25)', to: '/admin_coupons' },
               { key: 'referral', title: 'Tournoi', sub: toReward ? `${toReward} gagnant${toReward > 1 ? 's' : ''} à récompenser` : 'Tours et réglages', Icon: Trophy, color: '#FFC94D', bg: 'rgba(255,201,77,0.14)', border: 'rgba(255,201,77,0.28)', to: '/admin_referral' },
