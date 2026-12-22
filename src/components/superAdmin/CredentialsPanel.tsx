@@ -4,7 +4,7 @@ import { Colors } from '@/constants/colors';
 import { getApiErrorMessage } from '@/data_api/lib/logger';
 import type { BookmakerCredentials, CredentialField, SecretField } from '@/data_api/models/superAdmin.types';
 import { superAdminService } from '@/data_api/services/superAdminService';
-import { AlertTriangle, CheckCircle2, CircleDashed, Eye, EyeOff, KeyRound, ShieldCheck, Wrench } from 'lucide-react-native';
+import { AlertTriangle, CheckCircle2, CircleDashed, Eye, EyeOff, KeyRound, ShieldCheck, Wrench, XCircle } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Toast from 'react-native-toast-message';
@@ -40,6 +40,8 @@ export function CredentialsPanel({
   const [shown, setShown] = useState<Partial<Record<SecretField, boolean>>>({});
   const [confirm, setConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Refus du bookmaker (ou bookmaker injoignable) : affiché dans le formulaire, les valeurs tapées restent pour corriger.
+  const [error, setError] = useState<string | null>(null);
 
   const { done, total, complete } = credentialsSummary(bookmaker.fields);
   const filled = bookmaker.fields.filter((f) => values[f.field]?.trim());
@@ -47,7 +49,7 @@ export function CredentialsPanel({
   const replaced = filled.filter(isFilled);
 
   // Ce qui a été tapé ne reste pas en mémoire une fois le formulaire fermé.
-  const close = () => { setOpen(false); setValues({}); setShown({}); };
+  const close = () => { setOpen(false); setValues({}); setShown({}); setError(null); };
 
   const submit = () => {
     const cashdesk = values.CASHDESK_ID?.trim();
@@ -60,15 +62,16 @@ export function CredentialsPanel({
 
   const send = async () => {
     setSaving(true);
+    setError(null);
     try {
       const clean: Partial<Record<SecretField, string>> = {};
       for (const f of filled) clean[f.field] = values[f.field]!.trim();
       await superAdminService.setCredentials(bookmaker.code, clean);
       close();
-      Toast.show({ type: 'success', text1: 'Identifiants enregistrés', text2: bookmaker.nom });
+      Toast.show({ type: 'success', text1: 'Identifiants vérifiés et enregistrés', text2: `${bookmaker.nom} les a acceptés.` });
       onSaved();
     } catch (e) {
-      Toast.show({ type: 'error', text1: 'Enregistrement impossible', text2: getApiErrorMessage(e) });
+      setError(getApiErrorMessage(e));
     } finally {
       setSaving(false);
     }
@@ -163,7 +166,7 @@ export function CredentialsPanel({
                   <TextInput
                     style={s.input}
                     value={values[f.field] ?? ''}
-                    onChangeText={(text) => setValues((v) => ({ ...v, [f.field]: text }))}
+                    onChangeText={(text) => { setError(null); setValues((v) => ({ ...v, [f.field]: text })); }}
                     placeholder={isFilled(f) ? 'Laisser vide pour ne pas changer' : PLACEHOLDER[f.field]}
                     placeholderTextColor="#5C5C5C"
                     secureTextEntry={hidden}
@@ -189,6 +192,15 @@ export function CredentialsPanel({
               </View>
             );
           })}
+          {!!error && (
+            <View style={s.refused} accessibilityLiveRegion="polite">
+              <XCircle color={Colors.error} size={18} />
+              <Text style={s.refusedText}>{error}</Text>
+            </View>
+          )}
+          {saving && (
+            <Text style={sa.sub}>Vérification auprès de {bookmaker.nom}… Rien n’est enregistré tant qu’il n’a pas accepté.</Text>
+          )}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <TouchableOpacity style={[s.btn, s.btnGhost, { flex: 1 }]} onPress={close} disabled={saving} accessibilityRole="button">
               <Text style={[s.btnText, { color: Colors.white }]}>Annuler</Text>
@@ -199,7 +211,7 @@ export function CredentialsPanel({
               disabled={filled.length === 0 || saving}
               accessibilityRole="button"
             >
-              {saving ? <ActivityIndicator color="#050505" /> : <Text style={s.btnText}>Enregistrer</Text>}
+              {saving ? <ActivityIndicator color="#050505" /> : <Text style={s.btnText}>Vérifier et enregistrer</Text>}
             </TouchableOpacity>
           </View>
         </View>
@@ -210,8 +222,8 @@ export function CredentialsPanel({
         onClose={() => setConfirm(false)}
         type="warning"
         title={replaced.length ? `Remplacer les identifiants de ${bookmaker.nom} ?` : `Enregistrer pour ${bookmaker.nom} ?`}
-        message={confirmMessage(filled, replaced)}
-        confirmText={replaced.length ? 'Oui, remplacer' : 'Enregistrer'}
+        message={confirmMessage(filled, replaced, bookmaker.nom)}
+        confirmText={replaced.length ? 'Oui, remplacer' : 'Vérifier et enregistrer'}
         secondaryText="Vérifier encore"
         onConfirm={() => void send()}
       />
@@ -219,7 +231,7 @@ export function CredentialsPanel({
   );
 }
 
-function confirmMessage(filled: CredentialField[], replaced: CredentialField[]): string {
+function confirmMessage(filled: CredentialField[], replaced: CredentialField[], nom: string): string {
   const parts: string[] = [];
   if (replaced.length) {
     const list = replaced
@@ -232,6 +244,7 @@ function confirmMessage(filled: CredentialField[], replaced: CredentialField[]):
   } else {
     parts.push(`${filled.map((f) => f.label).join(', ')}.`);
   }
+  parts.push(`Ils seront d’abord vérifiés auprès de ${nom} : s’il les refuse, rien n’est enregistré.`);
   parts.push('Une fois enregistrés, ces identifiants ne pourront plus être affichés. Êtes-vous sûr de vouloir continuer ?');
   return parts.join('\n\n');
 }
@@ -256,6 +269,11 @@ const s = StyleSheet.create({
   btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: Colors.border },
   btnDisabled: { opacity: 0.4 },
   btnText: { color: '#050505', fontSize: 14, fontWeight: '800' },
+  refused: {
+    padding: 12, borderRadius: 12, backgroundColor: 'rgba(255,68,68,0.1)', borderWidth: 1,
+    borderColor: 'rgba(255,68,68,0.4)', flexDirection: 'row', gap: 10, alignItems: 'flex-start',
+  },
+  refusedText: { flex: 1, color: '#FFB3B3', fontSize: 13, lineHeight: 18, fontWeight: '600' },
   inputLabel: { color: Colors.textSecondary, fontSize: 12, fontWeight: '700' },
   already: { color: Colors.warning, fontWeight: '600' },
   inputWrap: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: Colors.border, backgroundColor: '#0A0A0A' },
