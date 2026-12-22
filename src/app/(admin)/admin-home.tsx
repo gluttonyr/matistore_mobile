@@ -7,6 +7,7 @@ import { discussionService } from '@/data_api/services/discussionService';
 import { statsService } from '@/data_api/services/statsService';
 import { transactionService } from '@/data_api/services/transactionService';
 import { referralService } from '@/data_api/services/referralService';
+import { superAdminService } from '@/data_api/services/superAdminService';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { FadeIn } from '@/components/ui/FadeIn';
 import { useFileUrl } from '@/hooks/useFileUrl';
@@ -122,6 +123,11 @@ export default function AdminDashboard() {
   // Figures shown on the big Transactions button and the "Gérer" tiles.
   const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [toReward, setToReward] = useState<number | null>(null);
+  // Only the super admin (the MatiStore owner) sees the tile to his own section.
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  useEffect(() => {
+    superAdminService.isSuperAdmin().then(setIsSuperAdmin).catch(() => {});
+  }, []);
   useFocusEffect(
     useCallback(() => {
       transactionService.getAllForAdmin({ page: 1, limit: 1, status: 'EN_ATTENTE_ADMIN' })
@@ -404,6 +410,9 @@ export default function AdminDashboard() {
           <Text style={[styles.sectionTitle, { marginBottom: 12 }]}>Gérer</Text>
           <View style={styles.manageGrid}>
             {[
+              ...(isSuperAdmin
+                ? [{ key: 'super', title: 'Espace MatiStore', sub: 'Stats, interrupteurs, identifiants', Icon: Crown, color: '#FFC94D', bg: 'rgba(255,201,77,0.14)', border: 'rgba(255,201,77,0.45)', to: '/super_admin' }]
+                : []),
               { key: 'coupons', title: 'Coupons du jour', sub: 'Publier, gagné / perdu', Icon: Ticket, color: Colors.primaryGreen, bg: 'rgba(125,255,42,0.12)', border: 'rgba(125,255,42,0.25)', to: '/admin_coupons' },
               { key: 'referral', title: 'Tournoi', sub: toReward ? `${toReward} gagnant${toReward > 1 ? 's' : ''} à récompenser` : 'Tours et réglages', Icon: Trophy, color: '#FFC94D', bg: 'rgba(255,201,77,0.14)', border: 'rgba(255,201,77,0.28)', to: '/admin_referral' },
               { key: 'push', title: 'Notification push', sub: 'Message à tous', Icon: Bell, color: '#A78BFA', bg: 'rgba(167,139,250,0.14)', border: 'rgba(167,139,250,0.28)', to: '/admin_notifications' },
