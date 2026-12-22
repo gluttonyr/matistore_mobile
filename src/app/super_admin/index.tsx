@@ -4,7 +4,7 @@ import { getApiErrorMessage } from '@/data_api/lib/logger';
 import type { DayCounts, SuperAdminStats } from '@/data_api/models/superAdmin.types';
 import { superAdminService } from '@/data_api/services/superAdminService';
 import { router, useFocusEffect } from 'expo-router';
-import { ArrowDownToLine, ArrowUpFromLine, BarChart3, ChevronRight, History, Lock, Smartphone, Trophy } from 'lucide-react-native';
+import { ArrowDownToLine, ArrowUpFromLine, BarChart3, ChevronRight, Lock, Smartphone, Trophy } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,7 @@ const LINKS = [
   { key: 'bookmakers', title: 'Gérer les bookmakers', sub: 'Activer, désactiver, saisir les identifiants', Icon: Trophy, to: '/super_admin/bookmakers' },
   { key: 'operators', title: 'Gérer les opérateurs', sub: 'Activer ou désactiver les moyens de paiement', Icon: Smartphone, to: '/super_admin/operators' },
   { key: 'stats', title: 'Statistiques', sub: 'Dépôts et retraits par jour', Icon: BarChart3, to: '/super_admin/stats' },
-  { key: 'audit', title: 'Journal', sub: 'Qui a changé quoi, et quand', Icon: History, to: '/super_admin/audit' },
+  // Journal masqué pour l'instant (demande du 22/12/2026) : l'écran /super_admin/audit existe toujours.
 ] as const;
 
 export default function SuperAdminHomeScreen() {

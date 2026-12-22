@@ -4,20 +4,18 @@ import { Colors } from '@/constants/colors';
 import { getApiErrorMessage } from '@/data_api/lib/logger';
 import type { BookmakerCredentials, CredentialField, SecretField } from '@/data_api/models/superAdmin.types';
 import { superAdminService } from '@/data_api/services/superAdminService';
-import { AlertTriangle, CheckCircle2, CircleDashed, Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react-native';
+import { AlertTriangle, CheckCircle2, CircleDashed, Eye, EyeOff, KeyRound, ShieldCheck, Wrench } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 
 const PLACEHOLDER: Record<SecretField, string> = {
-  HASH: 'Hash fourni par le bookmaker',
-  CASHIER_PASS: 'Mot de passe caisse',
   CASHDESK_ID: 'Ex : 1234567',
-  API_BASE_URL: 'https://…',
+  CASHIER_PASS: 'Mot de passe caisse',
 };
 
 /** Champs masqués pendant la saisie (avec le bouton œil pour vérifier ce qu'on tape). */
-const HIDDEN: SecretField[] = ['HASH', 'CASHIER_PASS'];
+const HIDDEN: SecretField[] = ['CASHIER_PASS'];
 
 /**
  * Seul ce que le super admin a saisi lui-même compte comme "Renseigné". Un identifiant encore dans
@@ -45,6 +43,8 @@ export function CredentialsPanel({
 
   const { done, total, complete } = credentialsSummary(bookmaker.fields);
   const filled = bookmaker.fields.filter((f) => values[f.field]?.trim());
+  // Ce qui va écraser une valeur que le super admin avait déjà saisie : on le lui dit avant d'enregistrer.
+  const replaced = filled.filter(isFilled);
 
   // Ce qui a été tapé ne reste pas en mémoire une fois le formulaire fermé.
   const close = () => { setOpen(false); setValues({}); setShown({}); };
@@ -53,11 +53,6 @@ export function CredentialsPanel({
     const cashdesk = values.CASHDESK_ID?.trim();
     if (cashdesk && !/^\d+$/.test(cashdesk)) {
       Toast.show({ type: 'error', text1: 'ID de caisse invalide', text2: 'Il ne doit contenir que des chiffres.' });
-      return;
-    }
-    const url = values.API_BASE_URL?.trim();
-    if (url && !/^https:\/\/\S+$/i.test(url)) {
-      Toast.show({ type: 'error', text1: 'Adresse invalide', text2: 'Elle doit commencer par https://' });
       return;
     }
     setConfirm(true);
@@ -101,6 +96,21 @@ export function CredentialsPanel({
         </View>
       )}
 
+      <View style={s.fieldRow}>
+        <Wrench color={bookmaker.technicalReady ? Colors.primaryGreen : Colors.warning} size={18} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.fieldLabel}>Configuration technique</Text>
+          <Text style={s.fieldMeta}>
+            {bookmaker.technicalReady ? 'Faite par l’équipe MatiStore' : 'À faire par l’équipe MatiStore avant les premiers dépôts'}
+          </Text>
+        </View>
+        <View style={[s.badge, { backgroundColor: bookmaker.technicalReady ? 'rgba(125,255,42,0.12)' : 'rgba(255,165,0,0.12)' }]}>
+          <Text style={[s.badgeText, { color: bookmaker.technicalReady ? Colors.primaryGreen : Colors.warning }]}>
+            {bookmaker.technicalReady ? 'Prête' : 'En attente'}
+          </Text>
+        </View>
+      </View>
+
       {bookmaker.fields.map((f) => {
         const ok = isFilled(f);
         return (
@@ -111,9 +121,7 @@ export function CredentialsPanel({
               <Text style={s.fieldMeta}>
                 {ok
                   ? `Le ${dateTimeLabel(f.updatedAt!)}${f.updatedBy ? ` · ${f.updatedBy}` : ''}`
-                  : f.field === 'API_BASE_URL' && f.source === 'DEFAUT'
-                    ? 'Facultatif : l’adresse habituelle est utilisée'
-                    : 'À saisir'}
+                  : 'À saisir'}
               </Text>
             </View>
             <View style={[s.badge, { backgroundColor: ok ? 'rgba(125,255,42,0.12)' : 'rgba(255,68,68,0.12)' }]}>
@@ -147,7 +155,10 @@ export function CredentialsPanel({
             const hidden = HIDDEN.includes(f.field) && !shown[f.field];
             return (
               <View key={f.field} style={{ gap: 6 }}>
-                <Text style={s.inputLabel}>{f.label}</Text>
+                <Text style={s.inputLabel}>
+                  {f.label}
+                  {isFilled(f) && <Text style={s.already}>  · déjà renseigné, sera remplacé si vous tapez</Text>}
+                </Text>
                 <View style={s.inputWrap}>
                   <TextInput
                     style={s.input}
@@ -161,7 +172,7 @@ export function CredentialsPanel({
                     autoComplete="off"
                     textContentType="none"
                     importantForAutofill="no"
-                    keyboardType={f.field === 'CASHDESK_ID' ? 'number-pad' : f.field === 'API_BASE_URL' ? 'url' : 'default'}
+                    keyboardType={f.field === 'CASHDESK_ID' ? 'number-pad' : 'default'}
                     accessibilityLabel={f.label}
                   />
                   {HIDDEN.includes(f.field) && (
@@ -198,14 +209,31 @@ export function CredentialsPanel({
         visible={confirm}
         onClose={() => setConfirm(false)}
         type="warning"
-        title={`Enregistrer pour ${bookmaker.nom} ?`}
-        message={`${filled.map((f) => f.label).join(', ')}.\n\nUne fois enregistrés, ces identifiants ne pourront plus être affichés. Vérifiez-les bien avant de confirmer.`}
-        confirmText="Enregistrer"
+        title={replaced.length ? `Remplacer les identifiants de ${bookmaker.nom} ?` : `Enregistrer pour ${bookmaker.nom} ?`}
+        message={confirmMessage(filled, replaced)}
+        confirmText={replaced.length ? 'Oui, remplacer' : 'Enregistrer'}
         secondaryText="Vérifier encore"
         onConfirm={() => void send()}
       />
     </View>
   );
+}
+
+function confirmMessage(filled: CredentialField[], replaced: CredentialField[]): string {
+  const parts: string[] = [];
+  if (replaced.length) {
+    const list = replaced
+      .map((f) => `• ${f.label} : renseigné le ${dateTimeLabel(f.updatedAt!)}${f.updatedBy ? ` par ${f.updatedBy}` : ''}`)
+      .join('\n');
+    parts.push(
+      `Des identifiants avaient déjà été renseignés :\n${list}\n\nIls seront remplacés par ce que vous venez de taper, `
+        + 'et l’ancienne valeur ne pourra pas être récupérée.',
+    );
+  } else {
+    parts.push(`${filled.map((f) => f.label).join(', ')}.`);
+  }
+  parts.push('Une fois enregistrés, ces identifiants ne pourront plus être affichés. Êtes-vous sûr de vouloir continuer ?');
+  return parts.join('\n\n');
 }
 
 const s = StyleSheet.create({
@@ -229,6 +257,7 @@ const s = StyleSheet.create({
   btnDisabled: { opacity: 0.4 },
   btnText: { color: '#050505', fontSize: 14, fontWeight: '800' },
   inputLabel: { color: Colors.textSecondary, fontSize: 12, fontWeight: '700' },
+  already: { color: Colors.warning, fontWeight: '600' },
   inputWrap: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: Colors.border, backgroundColor: '#0A0A0A' },
   input: { flex: 1, height: 46, paddingHorizontal: 12, color: Colors.white, fontSize: 14 },
   eye: { width: 44, height: 46, alignItems: 'center', justifyContent: 'center' },

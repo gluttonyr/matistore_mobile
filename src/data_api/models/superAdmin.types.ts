@@ -19,10 +19,11 @@ export interface SwitchesList {
   bookmakers: ChannelSwitch[];
 }
 
-export type SecretField = 'HASH' | 'CASHIER_PASS' | 'CASHDESK_ID' | 'API_BASE_URL';
+/** Ce que le super admin saisit. Le hash et l'adresse de l'API sont configurés par l'équipe (dans le .env). */
+export type SecretField = 'CASHDESK_ID' | 'CASHIER_PASS';
 
-/** D'où le serveur lit cet identifiant : saisi ici, encore dans le .env, valeur par défaut, ou nulle part. */
-export type SecretSource = 'SUPER_ADMIN' | 'ENV' | 'DEFAUT' | 'AUCUN';
+/** D'où le serveur lit cet identifiant : saisi par le super admin, encore dans l'ancien .env, ou nulle part. */
+export type SecretSource = 'SUPER_ADMIN' | 'ENV' | 'AUCUN';
 
 export interface CredentialField {
   field: SecretField;
@@ -36,6 +37,8 @@ export interface BookmakerCredentials {
   code: string;
   nom: string;
   imageUrl: string | null;
+  /** La partie de l'équipe (hash et adresse de l'API) est prête. */
+  technicalReady: boolean;
   fields: CredentialField[];
 }
 
