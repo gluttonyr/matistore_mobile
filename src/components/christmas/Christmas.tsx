@@ -2,7 +2,8 @@
  * Christmas decorations: Santa hat on profile photos, snow on cards, falling snow and gifts.
  * They show when the THEME_NOEL parameter (server) is 1, and render nothing otherwise.
  * The last known value is kept on the phone, so the splash knows it at once on the next launch.
- * In development, EXPO_PUBLIC_CHRISTMAS_PREVIEW=1 shows them whatever the parameter.
+ * In development, EXPO_PUBLIC_CHRISTMAS_PREVIEW=1 shows them whatever the parameter,
+ * and the Christmas dialog opens at each visit of the home, without login.
  */
 import { parametreService } from '@/data_api/services/parametreService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -16,7 +17,7 @@ const THEME_PARAM = 'THEME_NOEL';
 const CACHE_KEY = 'matistore.themeNoel';
 /** Longest wait for the server on a first launch before the splash goes on without Christmas. */
 const FIRST_ANSWER_MS = 1500;
-const PREVIEW = __DEV__ && process.env.EXPO_PUBLIC_CHRISTMAS_PREVIEW === '1';
+export const PREVIEW = __DEV__ && process.env.EXPO_PUBLIC_CHRISTMAS_PREVIEW === '1';
 
 type ThemeState = { on: boolean; settled: boolean };
 let theme: ThemeState = { on: PREVIEW, settled: PREVIEW };
@@ -204,7 +205,7 @@ export function SnowCap({ variant = 0, height = 20, inset = false, style }: {
 
 // ── Falling snow (and gifts) ─────────────────────────────────────────────────
 
-function Flake({ x, size, duration, delay, height, drift }: { x: number; size: number; duration: number; delay: number; height: number; drift: number }) {
+export function Flake({ x, size, duration, delay, height, drift }: { x: number; size: number; duration: number; delay: number; height: number; drift: number }) {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const anim = Animated.loop(Animated.timing(t, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: true }));

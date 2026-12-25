@@ -8,6 +8,8 @@ import { copyText } from '@/utils/copyText';
 import Toast from 'react-native-toast-message';
 
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.urbain_diligence.matistore_mobile';
+/** iPhone: the website, as long as the app is not published on the App Store. */
+export const IPHONE_URL = 'https://app.matistore.tech';
 
 export const initialsOf = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
@@ -70,6 +72,33 @@ export async function shareReferralCode(code: string) {
   } catch {
     await copyReferralCode(code);
   }
+}
+
+/**
+ * Shares the app itself (system share sheet), with the user's referral code when they have one,
+ * so the friends they bring are counted. Same browser rule as above: call it straight from the click.
+ */
+export async function shareApp(code?: string | null) {
+  const message = `Joyeux Noël ! Découvre MatiStore, l’appli rapide et sécurisée. `
+    + (code ? `Saisis mon code de parrainage ${code} à l’inscription. ` : '')
+    + `\n\n📱 Android : ${PLAY_STORE_URL}\n\n🍏 iPhone : ${IPHONE_URL}`;
+  try {
+    if (Platform.OS !== 'web') {
+      await Share.share({ message });
+      return;
+    }
+    if (typeof navigator.share === 'function') {
+      await navigator.share({ text: message });
+      return;
+    }
+  } catch (error) {
+    if ((error as { name?: string })?.name === 'AbortError') return; // closed by the user
+  }
+  if (Platform.OS === 'web' && window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank')) return;
+  const ok = await copyText(message);
+  Toast.show(ok
+    ? { type: 'success', text1: 'Message copié', text2: 'Collez-le pour partager l’application.' }
+    : { type: 'error', text1: 'Partage impossible', text2: 'Réessayez dans un instant.' });
 }
 
 /** Gets the code (after a first deposit) and returns it, or explains why not. */

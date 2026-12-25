@@ -16,6 +16,7 @@ import Badge from '@/components/ui/Badge';
 import MatiLogo from '@/components/ui/MatiLogo';
 import { Colors } from '@/constants/colors';
 import { usePushNotificationRegistration } from '@/hooks/usePushNotificationRegistration';
+import { ChristmasDialog } from '@/components/christmas/ChristmasDialog';
 import { ReferralFirstPrompt } from '@/components/referral/ReferralFirstPrompt';
 import { useForumHasNew } from '@/hooks/useForumHasNew';
 // import { useUnreadChatsCount } from '@/hooks/useUnreadChatsCount';
@@ -62,6 +63,10 @@ export default function TabsLayout() {
   const wide = useWideWeb();
 
   usePushNotificationRegistration();
+
+  // One window at a time: the referral prompt waits for the Christmas dialog.
+  const [christmasDone, setChristmasDone] = useState(false);
+  const onChristmasDone = useCallback(() => setChristmasDone(true), []);
 
   // const { count: chatsUnread } = useUnreadChatsCount(activeIndex);
   const { hasNew: forumHasNew } = useForumHasNew(activeIndex);
@@ -147,7 +152,8 @@ export default function TabsLayout() {
         })}
       </View>
       )}
-      <ReferralFirstPrompt />
+      <ChristmasDialog onDone={onChristmasDone} />
+      {christmasDone && <ReferralFirstPrompt />}
     </View>
   );
 }

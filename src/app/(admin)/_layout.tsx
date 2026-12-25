@@ -17,12 +17,15 @@ import MatiLogo from '@/components/ui/MatiLogo';
 import { Colors } from '@/constants/colors';
 import { usePushNotificationRegistration } from '@/hooks/usePushNotificationRegistration';
 import { useAdminNotificationCapture } from '@/hooks/useAdminNotificationCapture';
+import { ChristmasDialog } from '@/components/christmas/ChristmasDialog';
 import { useForumHasNew } from '@/hooks/useForumHasNew';
 import { useUnreadChatsCount } from '@/hooks/useUnreadChatsCount';
 import { registerTabNavigator } from '@/utils/tabNavigation';
 import { useWideWeb } from '@/hooks/useWideWeb';
 import { webSidebarStyles } from '@/components/webSidebarStyles';
 import { FloatingTabBar } from '@/components/FloatingTabBar';
+
+const nothingNext = () => {};
 
 const TABS = [
   { key: 'home',    label: 'Accueil',      Icon: House,         Screen: HomeScreen },
@@ -155,6 +158,7 @@ export default function TabsLayout() {
         })}
       </View>
       )}
+      <ChristmasDialog onDone={nothingNext} />
     </View>
   );
 }
